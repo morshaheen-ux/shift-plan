@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shift Planner</title>
+<style>
+:root{--bg:#f3f4f7;--card:#fff;--ink:#1d2433;--muted:#6b7385;--line:#e2e5eb;--line2:#eef0f4;--accent:#2f5fa8;--danger:#c0392b;--dl:38px;--nm:200px;--tot:62px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+h1{font-size:18px;margin:0 10px 0 0;color:var(--accent);letter-spacing:.6px;text-transform:uppercase}
+.badge{background:var(--accent);color:#fff;padding:6px 12px;border-radius:4px;font-weight:600;white-space:nowrap}
+button,select,input{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:#fff;padding:6px 11px;border-radius:6px;cursor:pointer;white-space:nowrap}
+button:hover{background:#eef2f8}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{filter:brightness(1.12)}
+button.danger{color:var(--danger);border-color:#f0cdc8}
+input,select{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff}
+.spacer{flex:1}
+.grp{display:flex;gap:4px;align-items:center}
+main{padding:16px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+.inner{min-width:920px}
+.trow{display:flex;min-height:26px;border-bottom:1px solid var(--line2)}
+.nm{width:var(--nm);flex:none;padding:4px 8px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.nm small{color:var(--muted)}
+.tot{width:var(--tot);flex:none;text-align:right;padding:4px 10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:flex-end}
+.track{flex:1;position:relative;background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:calc(100% / var(--n)) 100%;cursor:copy}
+.head{border-bottom:1px solid var(--line);min-height:54px;background:#fafbfc}
+.head .dlh{width:var(--dl);flex:none}
+.head .nm,.head .tot{font-weight:600;color:var(--muted);font-size:12px;align-items:flex-end}
+.hours{background:none;cursor:default}
+.hours span{position:absolute;bottom:6px;font-size:11px;color:var(--muted);transform:rotate(-55deg);transform-origin:left bottom;white-space:nowrap;margin-left:4px}
+.day{display:flex;border-bottom:2px solid var(--line)}
+.day:last-child{border-bottom:none}
+.dl{width:var(--dl);flex:none;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--dc) 22%,white);border-right:3px solid var(--dc)}
+.dl span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;font-weight:600;white-space:nowrap}
+.day.today .dl{background:var(--dc);color:#fff}
+.rows{flex:1;min-width:0}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+.bar{position:absolute;top:3px;bottom:3px;border-radius:3px;background:color-mix(in srgb,var(--bc) 50%,white);border:1px solid var(--bc);font-size:11px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;cursor:grab;touch-action:none;user-select:none;padding:0 6px;color:#1d2433}
+.bar:active{cursor:grabbing}
+.bar span{overflow:hidden;text-overflow:ellipsis}
+.bar .h{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize}
+.bar .hl{left:0}.bar .hr{right:0}
+.bar.cl{border-left:3px dashed var(--bc)}.bar.cr{border-right:3px dashed var(--bc)}
+.bar.conflict{outline:2px solid var(--danger);outline-offset:1px}
+.muted{color:var(--muted)}
+.empty{padding:40px;text-align:center}
+.empty p{color:var(--muted)}
+table{border-collapse:collapse;width:100%;min-width:700px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line2);text-align:right;font-size:13px}
+th:first-child,td:first-child{text-align:left}
+thead th{background:#fafbfc;color:var(--muted);font-weight:600}
+tfoot td{font-weight:700;border-top:2px solid var(--line)}
+td.total{font-weight:700}
+.sumhead{padding:10px 12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;font-size:13px}
+dialog{border:none;border-radius:10px;padding:20px;width:min(520px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(20,25,35,.45)}
+dialog h2{margin:0 0 14px;font-size:17px}
+dialog label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);margin-bottom:10px}
+dialog label input,dialog label select{color:var(--ink);font-size:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+fieldset{border:1px solid var(--line);border-radius:6px;margin:6px 0 10px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:4px 12px}
+legend{font-size:12px;color:var(--muted);padding:0 4px}
+label.chk{flex-direction:row;align-items:center;gap:4px;margin:0;color:var(--ink);font-size:13px}
+.actions{display:flex;gap:8px;align-items:center;margin-top:14px}
+.wrow{display:flex;gap:6px;margin-bottom:6px;align-items:center}
+.wrow input[type=color]{width:38px;height:34px;padding:2px}
+.wrow input[data-k=name]{flex:2;min-width:0}.wrow input[data-k=role]{flex:1.4;min-width:0}
+.wrow button{padding:6px 8px}
+#wl{max-height:50vh;overflow:auto}
+.durinfo{font-size:13px;margin:-2px 0 10px;color:var(--accent);font-weight:600}
+@media print{
+  @page{size:A4 landscape;margin:7mm}
+  body{background:#fff;font-size:11px}
+  header{position:static;border:none;padding:0 0 6px}
+  header .noprint{display:none!important}
+  main{padding:0;gap:8px}
+  .card{border:1px solid #ccc;overflow:visible}
+  .inner{min-width:0}
+  .bar .h{display:none}
+  .summary{break-before:auto;break-inside:avoid}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Shift Schedule</h1>
+  <span class="badge" id="badge"></span>
+  <div class="grp noprint">
+    <button id="prev" title="Previous week">◀</button>
+    <button id="today">Today</button>
+    <button id="next" title="Next week">▶</button>
+    <input type="date" id="jump" title="Jump to date">
+  </div>
+  <span class="spacer"></span>
+  <div class="grp noprint" style="flex-wrap:wrap">
+    <button class="primary" id="addShift">+ Shift</button>
+    <button id="workersBtn">Workers</button>
+    <button id="copyWeek" title="Copy all shifts from previous week into this week">Copy last week</button>
+    <button id="clearWeek" class="danger">Clear week</button>
+    <button id="settingsBtn">Settings</button>
+    <button id="printBtn">Print</button>
+    <button id="importXlsBtn" title="Import shifts from Excel / CSV">⬆ Import Excel</button>
+    <button id="xlsBtn" title="Export this week as Excel">⬇ Export Excel</button>
+    <input type="file" id="xlsFile" accept=".xlsx,.xlsm,.csv,.txt" hidden>
+    <button id="exportBtn" title="Download full backup">Backup</button>
+    <button id="importBtn" title="Restore from backup">Restore</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </div>
+</header>
+<main>
+  <div class="card" id="board"></div>
+  <div class="card summary" id="summary"></div>
+</main>
+<dialog id="dlg"></dialog>
+
+<script>
+const KEY='shiftplan_nov05_12_v1';
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const DAYS_S=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const DAYC=['#5b8bd6','#d97b86','#e5a36b','#9c8f7e','#8cc063','#7f8bd0','#8e9196'];
+const PALETTE=['#5b8bd6','#d97b86','#e5a36b','#8cc063','#7f8bd0','#4fb3b0','#c88bd6','#d6b24f','#8e9196','#e07a5f'];
+
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseYmd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const wdOf=d=>(d.getDay()+6)%7;
+const weekStartOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());return addDays(x,-((wdOf(x)-(state.settings.weekStart||0)+7)%7))};
+const mondayOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());return addDays(x,-((x.getDay()+6)%7))};
+const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const toTime=m=>{m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)};
+const span=s=>{const a=toMin(s.start);let b=toMin(s.end);if(b<=a)b+=1440;return[a,b]};
+const durMin=s=>{const[a,b]=span(s);return Math.max(0,b-a-(+s.brk||0))};
+const fmtHM=m=>Math.floor(m/60)+':'+pad(Math.round(m%60));
+const fmtDate=d=>pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7)}
+function overlap(x,y){const[a1,b1]=span(x),[a2,b2]=span(y);return a1<b2&&a2<b1}
+
+const DEF_SETTINGS={weekStart:0,startHour:5,endHour:23,colorBy:'worker',onlyScheduled:false,snap:15};
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.workers)){s.settings={...DEF_SETTINGS,...(s.settings||{})};return s}}catch(e){}return{workers:[],shifts:[],settings:{...DEF_SETTINGS}}}
+let state=load();
+if(!localStorage.getItem(KEY)) state={"workers": [{"id": "S02", "name": "S02", "role": "", "color": "#5b8bd6"}, {"id": "S19", "name": "S19", "role": "", "color": "#d97b86"}, {"id": "S04", "name": "S04", "role": "", "color": "#e5a36b"}, {"id": "S05", "name": "S05", "role": "", "color": "#8cc063"}, {"id": "S06", "name": "S06", "role": "", "color": "#7f8bd0"}, {"id": "S07", "name": "S07", "role": "", "color": "#4fb3b0"}, {"id": "S08", "name": "S08", "role": "", "color": "#c88bd6"}, {"id": "S14", "name": "S14", "role": "", "color": "#d6b24f"}, {"id": "S09", "name": "S09", "role": "", "color": "#8e9196"}, {"id": "S10", "name": "S10", "role": "", "color": "#e07a5f"}, {"id": "S11", "name": "S11", "role": "", "color": "#5b8bd6"}, {"id": "S15", "name": "S15", "role": "", "color": "#d97b86"}, {"id": "S12", "name": "S12", "role": "", "color": "#e5a36b"}, {"id": "S13", "name": "S13", "role": "", "color": "#8cc063"}], "shifts": [{"id": "s0", "workerId": "S02", "date": "2026-11-05", "start": "10:00", "end": "19:45", "brk": 0, "note": "Griller"}, {"id": "s1", "workerId": "S02", "date": "2026-11-05", "start": "13:00", "end": "00:00", "brk": 0, "note": "Vorbereitung"}, {"id": "s2", "workerId": "S19", "date": "2026-11-05", "start": "11:00", "end": "19:30", "brk": 0, "note": "Vorbereitung"}, {"id": "s3", "workerId": "S05", "date": "2026-11-05", "start": "07:00", "end": "16:00", "brk": 0, "note": ""}, {"id": "s4", "workerId": "S06", "date": "2026-11-05", "start": "08:00", "end": "16:00", "brk": 0, "note": ""}, {"id": "s5", "workerId": "S07", "date": "2026-11-05", "start": "12:00", "end": "02:00", "brk": 0, "note": "Panierstraße"}, {"id": "s6", "workerId": "S08", "date": "2026-11-05", "start": "18:00", "end": "02:00", "brk": 0, "note": ""}, {"id": "s7", "workerId": "S14", "date": "2026-11-05", "start": "18:00", "end": "23:00", "brk": 0, "note": "Kasse"}, {"id": "s8", "workerId": "S09", "date": "2026-11-05", "start": "15:00", "end": "02:00", "brk": 0, "note": "Service"}, {"id": "s9", "workerId": "S11", "date": "2026-11-05", "start": "18:00", "end": "02:00", "brk": 0, "note": ""}, {"id": "s10", "workerId": "S12", "date": "2026-11-05", "start": "00:00", "end": "08:00", "brk": 0, "note": "Reinigung"}, {"id": "s11", "workerId": "S13", "date": "2026-11-05", "start": "00:00", "end": "08:00", "brk": 0, "note": ""}, {"id": "s12", "workerId": "S02", "date": "2026-11-06", "start": "10:00", "end": "19:45", "brk": 0, "note": "Griller"}, {"id": "s13", "workerId": "S02", "date": "2026-11-06", "start": "13:00", "end": "01:00", "brk": 0, "note": "Vorbereitung"}, {"id": "s14", "workerId": "S19", "date": "2026-11-06", "start": "11:00", "end": "19:45", "brk": 0, "note": ""}, {"id": "s15", "workerId": "S05", "date": "2026-11-06", "start": "08:00", "end": "20:30", "brk": 0, "note": "Vorbereitung"}, {"id": "s16", "workerId": "S06", "date": "2026-11-06", "start": "08:00", "end": "15:30", "brk": 0, "note": "Panierstraße"}, {"id": "s17", "workerId": "S07", "date": "2026-11-06", "start": "12:00", "end": "23:30", "brk": 0, "note": ""}, {"id": "s18", "workerId": "S08", "date": "2026-11-06", "start": "18:00", "end": "03:00", "brk": 0, "note": "Griller"}, {"id": "s19", "workerId": "S14", "date": "2026-11-06", "start": "18:00", "end": "03:00", "brk": 0, "note": ""}, {"id": "s20", "workerId": "S09", "date": "2026-11-06", "start": "15:00", "end": "00:30", "brk": 0, "note": "Service"}, {"id": "s21", "workerId": "S10", "date": "2026-11-06", "start": "18:00", "end": "03:00", "brk": 0, "note": "Kasse"}, {"id": "s22", "workerId": "S11", "date": "2026-11-06", "start": "16:00", "end": "03:00", "brk": 0, "note": "Reinigung"}, {"id": "s23", "workerId": "S15", "date": "2026-11-06", "start": "18:00", "end": "03:00", "brk": 0, "note": ""}, {"id": "s24", "workerId": "S12", "date": "2026-11-06", "start": "00:00", "end": "08:00", "brk": 0, "note": "Griller"}, {"id": "s25", "workerId": "S13", "date": "2026-11-06", "start": "00:00", "end": "08:00", "brk": 0, "note": "Vorbereitung"}, {"id": "s26", "workerId": "S02", "date": "2026-11-07", "start": "11:00", "end": "19:45", "brk": 0, "note": ""}, {"id": "s27", "workerId": "S02", "date": "2026-11-07", "start": "13:00", "end": "01:30", "brk": 0, "note": "Panierstraße"}, {"id": "s28", "workerId": "S19", "date": "2026-11-07", "start": "11:00", "end": "19:30", "brk": 0, "note": ""}, {"id": "s29", "workerId": "S04", "date": "2026-11-07", "start": "08:00", "end": "15:30", "brk": 0, "note": "Vorbereitung"}, {"id": "s30", "workerId": "S05", "date": "2026-11-07", "start": "08:00", "end": "15:30", "brk": 0, "note": "Panierstraße"}, {"id": "s31", "workerId": "S06", "date": "2026-11-07", "start": "14:00", "end": "22:00", "brk": 0, "note": ""}, {"id": "s32", "workerId": "S07", "date": "2026-11-07", "start": "13:00", "end": "00:00", "brk": 0, "note": "Service"}, {"id": "s33", "workerId": "S08", "date": "2026-11-07", "start": "18:00", "end": "03:00", "brk": 0, "note": "Griller"}, {"id": "s34", "workerId": "S14", "date": "2026-11-07", "start": "18:00", "end": "03:00", "brk": 0, "note": ""}, {"id": "s35", "workerId": "S09", "date": "2026-11-07", "start": "15:00", "end": "00:00", "brk": 0, "note": "Kasse"}, {"id": "s36", "workerId": "S10", "date": "2026-11-07", "start": "18:00", "end": "03:00", "brk": 0, "note": "Reinigung"}, {"id": "s37", "workerId": "S11", "date": "2026-11-07", "start": "16:00", "end": "03:00", "brk": 0, "note": ""}, {"id": "s38", "workerId": "S15", "date": "2026-11-07", "start": "18:00", "end": "03:00", "brk": 0, "note": "Panierstraße"}, {"id": "s39", "workerId": "S12", "date": "2026-11-07", "start": "00:00", "end": "08:00", "brk": 0, "note": "Panierstraße"}, {"id": "s40", "workerId": "S13", "date": "2026-11-07", "start": "00:00", "end": "08:00", "brk": 0, "note": ""}, {"id": "s41", "workerId": "S02", "date": "2026-11-08", "start": "10:00", "end": "19:45", "brk": 0, "note": "Vorbereitung"}, {"id": "s42", "workerId": "S02", "date": "2026-11-08", "start": "13:00", "end": "00:00", "brk": 0, "note": "Vorbereitung"}, {"id": "s43", "workerId": "S19", "date": "2026-11-08", "start": "11:00", "end": "19:45", "brk": 0, "note": ""}, {"id": "s44", "workerId": "S04", "date": "2026-11-08", "start": "08:00", "end": "15:30", "brk": 0, "note": "Griller"}, {"id": "s45", "workerId": "S05", "date": "2026-11-08", "start": "08:00", "end": "15:00", "brk": 0, "note": "Kasse"}, {"id": "s46", "workerId": "S06", "date": "2026-11-08", "start": "10:00", "end": "21:00", "brk": 0, "note": ""}, {"id": "s47", "workerId": "S07", "date": "2026-11-08", "start": "13:00", "end": "02:00", "brk": 0, "note": ""}, {"id": "s48", "workerId": "S08", "date": "2026-11-08", "start": "18:00", "end": "02:00", "brk": 0, "note": ""}, {"id": "s49", "workerId": "S14", "date": "2026-11-08", "start": "16:00", "end": "23:30", "brk": 0, "note": "Reinigung"}, {"id": "s50", "workerId": "S09", "date": "2026-11-08", "start": "15:00", "end": "00:00", "brk": 0, "note": ""}, {"id": "s51", "workerId": "S11", "date": "2026-11-08", "start": "18:00", "end": "02:00", "brk": 0, "note": "Panierstraße"}, {"id": "s52", "workerId": "S15", "date": "2026-11-08", "start": "18:00", "end": "02:00", "brk": 0, "note": "Panierstraße"}, {"id": "s53", "workerId": "S12", "date": "2026-11-08", "start": "00:00", "end": "08:00", "brk": 0, "note": ""}, {"id": "s54", "workerId": "S13", "date": "2026-11-08", "start": "00:00", "end": "08:00", "brk": 0, "note": "Vorbereitung"}, {"id": "s55", "workerId": "S02", "date": "2026-11-09", "start": "10:00", "end": "19:45", "brk": 0, "note": "Vorbereitung"}, {"id": "s56", "workerId": "S02", "date": "2026-11-09", "start": "13:00", "end": "00:00", "brk": 0, "note": ""}, {"id": "s57", "workerId": "S19", "date": "2026-11-09", "start": "11:00", "end": "19:45", "brk": 0, "note": "Griller"}, {"id": "s58", "workerId": "S04", "date": "2026-11-09", "start": "08:00", "end": "15:30", "brk": 0, "note": "Kasse"}, {"id": "s59", "workerId": "S05", "date": "2026-11-09", "start": "08:00", "end": "15:30", "brk": 0, "note": "Kasse"}, {"id": "s60", "workerId": "S06", "date": "2026-11-09", "start": "09:00", "end": "21:00", "brk": 0, "note": ""}, {"id": "s61", "workerId": "S07", "date": "2026-11-09", "start": "13:00", "end": "22:30", "brk": 0, "note": ""}, {"id": "s62", "workerId": "S08", "date": "2026-11-09", "start": "22:00", "end": "02:00", "brk": 0, "note": ""}, {"id": "s63", "workerId": "S14", "date": "2026-11-09", "start": "17:00", "end": "23:30", "brk": 0, "note": "Service"}, {"id": "s64", "workerId": "S09", "date": "2026-11-09", "start": "15:00", "end": "00:00", "brk": 0, "note": "Reinigung"}, {"id": "s65", "workerId": "S11", "date": "2026-11-09", "start": "18:00", "end": "02:00", "brk": 0, "note": "Panierstraße"}, {"id": "s66", "workerId": "S15", "date": "2026-11-09", "start": "18:00", "end": "02:00", "brk": 0, "note": "Panierstraße"}, {"id": "s67", "workerId": "S12", "date": "2026-11-09", "start": "00:00", "end": "08:00", "brk": 0, "note": ""}, {"id": "s68", "workerId": "S13", "date": "2026-11-09", "start": "00:00", "end": "08:00", "brk": 0, "note": "Vorbereitung"}, {"id": "s69", "workerId": "S02", "date": "2026-11-10", "start": "10:00", "end": "19:45", "brk": 0, "note": "Vorbereitung"}, {"id": "s70", "workerId": "S19", "date": "2026-11-10", "start": "11:00", "end": "19:45", "brk": 0, "note": "Griller"}, {"id": "s71", "workerId": "S04", "date": "2026-11-10", "start": "08:00", "end": "15:30", "brk": 0, "note": "Kasse"}, {"id": "s72", "workerId": "S05", "date": "2026-11-10", "start": "12:00", "end": "19:00", "brk": 0, "note": "Kasse"}, {"id": "s73", "workerId": "S06", "date": "2026-11-10", "start": "09:00", "end": "20:30", "brk": 0, "note": ""}, {"id": "s74", "workerId": "S07", "date": "2026-11-10", "start": "13:00", "end": "20:00", "brk": 0, "note": ""}, {"id": "s75", "workerId": "S08", "date": "2026-11-10", "start": "18:00", "end": "20:00", "brk": 0, "note": ""}, {"id": "s76", "workerId": "S14", "date": "2026-11-10", "start": "18:00", "end": "02:00", "brk": 0, "note": "Service"}, {"id": "s77", "workerId": "S09", "date": "2026-11-10", "start": "15:00", "end": "00:00", "brk": 0, "note": "Reinigung"}, {"id": "s78", "workerId": "S10", "date": "2026-11-10", "start": "18:00", "end": "23:30", "brk": 0, "note": ""}, {"id": "s79", "workerId": "S11", "date": "2026-11-10", "start": "18:00", "end": "02:00", "brk": 0, "note": "Panierstraße"}, {"id": "s80", "workerId": "S15", "date": "2026-11-10", "start": "18:00", "end": "02:00", "brk": 0, "note": "Panierstraße"}, {"id": "s81", "workerId": "S12", "date": "2026-11-10", "start": "00:00", "end": "08:00", "brk": 0, "note": ""}, {"id": "s82", "workerId": "S13", "date": "2026-11-10", "start": "00:00", "end": "08:00", "brk": 0, "note": "Vorbereitung"}, {"id": "s83", "workerId": "S02", "date": "2026-11-11", "start": "10:00", "end": "19:00", "brk": 0, "note": "Vorbereitung"}, {"id": "s84", "workerId": "S02", "date": "2026-11-11", "start": "13:00", "end": "00:00", "brk": 0, "note": ""}, {"id": "s85", "workerId": "S19", "date": "2026-11-11", "start": "11:00", "end": "19:30", "brk": 0, "note": "Griller"}, {"id": "s86", "workerId": "S04", "date": "2026-11-11", "start": "08:00", "end": "15:30", "brk": 0, "note": "Kasse"}, {"id": "s87", "workerId": "S05", "date": "2026-11-11", "start": "08:00", "end": "16:30", "brk": 0, "note": "Kasse"}, {"id": "s88", "workerId": "S06", "date": "2026-11-11", "start": "08:30", "end": "16:30", "brk": 0, "note": ""}, {"id": "s89", "workerId": "S07", "date": "2026-11-11", "start": "12:00", "end": "22:30", "brk": 0, "note": ""}, {"id": "s90", "workerId": "S14", "date": "2026-11-11", "start": "18:00", "end": "02:00", "brk": 0, "note": "Service"}, {"id": "s91", "workerId": "S09", "date": "2026-11-11", "start": "15:00", "end": "00:00", "brk": 0, "note": "Reinigung"}, {"id": "s92", "workerId": "S10", "date": "2026-11-11", "start": "18:00", "end": "23:00", "brk": 0, "note": ""}, {"id": "s93", "workerId": "S15", "date": "2026-11-11", "start": "18:00", "end": "02:00", "brk": 0, "note": "Panierstraße"}, {"id": "s94", "workerId": "S12", "date": "2026-11-11", "start": "00:00", "end": "08:00", "brk": 0, "note": ""}, {"id": "s95", "workerId": "S13", "date": "2026-11-11", "start": "00:00", "end": "08:00", "brk": 0, "note": "Vorbereitung"}, {"id": "s96", "workerId": "S02", "date": "2026-11-12", "start": "10:00", "end": "19:00", "brk": 0, "note": "Vorbereitung"}, {"id": "s97", "workerId": "S02", "date": "2026-11-12", "start": "13:00", "end": "00:00", "brk": 0, "note": ""}, {"id": "s98", "workerId": "S19", "date": "2026-11-12", "start": "11:00", "end": "19:30", "brk": 0, "note": "Griller"}, {"id": "s99", "workerId": "S04", "date": "2026-11-12", "start": "08:00", "end": "16:30", "brk": 0, "note": "Kasse"}, {"id": "s100", "workerId": "S05", "date": "2026-11-12", "start": "08:00", "end": "16:30", "brk": 0, "note": "Kasse"}, {"id": "s101", "workerId": "S06", "date": "2026-11-12", "start": "08:00", "end": "16:30", "brk": 0, "note": ""}, {"id": "s102", "workerId": "S07", "date": "2026-11-12", "start": "12:00", "end": "00:00", "brk": 0, "note": ""}, {"id": "s103", "workerId": "S08", "date": "2026-11-12", "start": "18:00", "end": "02:00", "brk": 0, "note": ""}, {"id": "s104", "workerId": "S09", "date": "2026-11-12", "start": "15:00", "end": "00:00", "brk": 0, "note": "Reinigung"}, {"id": "s105", "workerId": "S10", "date": "2026-11-12", "start": "18:00", "end": "00:00", "brk": 0, "note": ""}, {"id": "s106", "workerId": "S11", "date": "2026-11-12", "start": "18:00", "end": "02:00", "brk": 0, "note": "Panierstraße"}, {"id": "s107", "workerId": "S12", "date": "2026-11-12", "start": "00:00", "end": "08:00", "brk": 0, "note": "Panierstraße"}, {"id": "s108", "workerId": "S13", "date": "2026-11-12", "start": "00:00", "end": "08:00", "brk": 0, "note": ""}], "settings": {"weekStart": 3, "startHour": 0, "endHour": 27, "colorBy": "worker", "onlyScheduled": true, "snap": 15}, "lastWeek": "2026-11-05"};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){alert('Could not save: '+e.message)}}
+
+let cur=state.lastWeek?weekStartOf(parseYmd(state.lastWeek)):weekStartOf(new Date());
+const $=id=>document.getElementById(id);
+const dlg=$('dlg');
+
+/* ---------- RENDER ---------- */
+function render(){
+  state.lastWeek=ymd(cur);try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+  const S=state.settings,H0=S.startHour,H1=S.endHour,N=H1-H0,total=N*60;
+  const end=addDays(cur,6);
+  $('badge').textContent=`${S.weekStart?'Week':'KW '+isoWeek(cur)} · ${DAYS_S[wdOf(cur)]} ${fmtDate(cur)} – ${DAYS_S[wdOf(end)]} ${fmtDate(end)}${end.getFullYear()}`;
+  $('jump').value=ymd(cur);
+  const board=$('board');
+  if(!state.workers.length){
+    board.innerHTML=`<div class="empty"><h2>No workers yet</h2><p>Add your workers first, then click on the timeline to create shifts.</p>
+    <button class="primary" onclick="openWorkers()">Add workers</button> <button onclick="loadSample()">Load sample data</button></div>`;
+    $('summary').innerHTML='';return;
+  }
+  const todayS=ymd(new Date());
+  let h=`<div class="inner"><div class="trow head"><div class="dlh"></div><div class="nm">Worker</div><div class="track hours" style="--n:${N}">`;
+  for(let x=H0;x<=H1;x++)h+=`<span style="left:${(x-H0)/N*100}%">${pad(x%24)}:00</span>`;
+  h+=`</div><div class="tot">Hours</div></div>`;
+  for(let i=0;i<7;i++){
+    const d=addDays(cur,i),ds=ymd(d);
+    const dayShifts=state.shifts.filter(s=>s.date===ds);
+    let ws=state.workers;
+    if(S.onlyScheduled)ws=ws.filter(w=>dayShifts.some(s=>s.workerId===w.id));
+    const wd=wdOf(d);
+    h+=`<div class="day${ds===todayS?' today':''}" style="--dc:${DAYC[wd]}"><div class="dl"><span>${DAYS[wd]} ${fmtDate(d)}</span></div><div class="rows">`;
+    if(!ws.length)h+=`<div class="trow"><div class="nm muted">no shifts</div><div class="track" data-d="${ds}" style="--n:${N}"></div><div class="tot"></div></div>`;
+    for(const w of ws){
+      const mine=dayShifts.filter(s=>s.workerId===w.id).sort((a,b)=>toMin(a.start)-toMin(b.start));
+      const mins=mine.reduce((a,s)=>a+durMin(s),0);
+      h+=`<div class="trow"><div class="nm" title="${esc(w.name)}${w.role?' – '+esc(w.role):''}"><i class="dot" style="background:${w.color}"></i>${esc(w.name)}${w.role?` <small>${esc(w.role)}</small>`:''}</div>
+      <div class="track" data-w="${w.id}" data-d="${ds}" style="--n:${N}">`;
+      for(const s of mine)h+=barHtml(s,w,wd,H0,total,mine);
+      h+=`</div><div class="tot">${mins?fmtHM(mins):''}</div></div>`;
+    }
+    h+=`</div></div>`;
+  }
+  board.innerHTML=h+'</div>';
+  renderSummary();
+}
+function barLabel(s){return `${s.start}–${s.end} · ${fmtHM(durMin(s))}h${s.note?' · '+esc(s.note):''}`}
+function barHtml(s,w,i,H0,total,mine){
+  const[a,b]=span(s);
+  let l=(a-H0*60)/total*100,r=(b-H0*60)/total*100;
+  const cl=l<0,cr=r>100;l=Math.max(0,l);r=Math.min(100,r);
+  if(r<=l){l=cl?0:99;r=l+1}
+  const color=state.settings.colorBy==='day'?DAYC[i]:w.color;
+  const conflict=mine.some(o=>o!==s&&overlap(o,s));
+  return `<div class="bar${conflict?' conflict':''}${cl?' cl':''}${cr?' cr':''}" data-id="${s.id}" style="left:${l}%;width:${r-l}%;--bc:${color}" title="${esc(w.name)}: ${s.start}–${s.end}, break ${s.brk||0} min${conflict?' — OVERLAP!':''}"><i class="h hl"></i><span>${barLabel(s)}</span><i class="h hr"></i></div>`;
+}
+function renderSummary(){
+  const dates=[...Array(7)].map((_,i)=>ymd(addDays(cur,i)));
+  const colT=Array(7).fill(0);let grand=0;
+  let rows='';
+  for(const w of state.workers){
+    let t=0;const cells=dates.map((ds,i)=>{const m=state.shifts.filter(s=>s.workerId===w.id&&s.date===ds).reduce((a,s)=>a+durMin(s),0);t+=m;colT[i]+=m;return `<td>${m?fmtHM(m):'<span class="muted">–</span>'}</td>`}).join('');
+    grand+=t;
+    rows+=`<tr><td><i class="dot" style="background:${w.color}"></i> ${esc(w.name)}</td>${cells}<td class="total">${fmtHM(t)}</td></tr>`;
+  }
+  $('summary').innerHTML=`<div class="sumhead">Weekly hours (after breaks)</div><table><thead><tr><th>Worker</th>${dates.map(ds=>`<th>${DAYS_S[wdOf(parseYmd(ds))]} ${fmtDate(parseYmd(ds))}</th>`).join('')}<th>Total</th></tr></thead>
+  <tbody>${rows}</tbody><tfoot><tr><td>Total</td>${colT.map(m=>`<td>${fmtHM(m)}</td>`).join('')}<td>${fmtHM(grand)}</td></tr></tfoot></table>`;
+}
+
+/* ---------- INTERACTION ---------- */
+const board=$('board');
+board.addEventListener('click',e=>{
+  const track=e.target.closest('.track[data-d]');
+  if(!track||e.target!==track)return;
+  const S=state.settings,total=(S.endHour-S.startHour)*60,rect=track.getBoundingClientRect();
+  const m=S.startHour*60+(e.clientX-rect.left)/rect.width*total;
+  const st=Math.floor(m/60)*60;
+  openShift(null,{workerId:track.dataset.w||state.workers[0].id,date:track.dataset.d,start:toTime(st),end:toTime(Math.min(st+480,1440))});
+});
+board.addEventListener('pointerdown',e=>{
+  const bar=e.target.closest('.bar');if(!bar||e.button>0)return;
+  e.preventDefault();
+  const s=state.shifts.find(x=>x.id===bar.dataset.id);if(!s)return;
+  const S=state.settings,total=(S.endHour-S.startHour)*60,snap=S.snap||15;
+  const rect=bar.parentElement.getBoundingClientRect(),ppm=rect.width/total;
+  const mode=e.target.classList.contains('hl')?'l':e.target.classList.contains('hr')?'r':'m';
+  const[a0,b0]=span(s);const x0=e.clientX;let moved=false;
+  bar.setPointerCapture(e.pointerId);
+  const move=ev=>{
+    const dx=ev.clientX-x0;if(Math.abs(dx)>4)moved=true;if(!moved)return;
+    const dm=Math.round(dx/ppm/snap)*snap;let a=a0,b=b0;
+    if(mode==='m'){a+=dm;b+=dm;if(a<0){b-=a;a=0}if(a>1440-snap){b-=a-(1440-snap);a=1440-snap}}
+    else if(mode==='l'){a=Math.max(0,Math.min(a0+dm,b0-snap))}
+    else{b=Math.min(a0+1440-snap,Math.max(b0+dm,a0+snap))}
+    s.start=toTime(a);s.end=toTime(b);
+    const l=Math.max(0,(a-S.startHour*60)/total*100),r=Math.min(100,(b-S.startHour*60)/total*100);
+    bar.style.left=l+'%';bar.style.width=Math.max(1,r-l)+'%';
+    bar.querySelector('span').innerHTML=barLabel(s);
+  };
+  const up=()=>{bar.removeEventListener('pointermove',move);bar.removeEventListener('pointerup',up);bar.removeEventListener('pointercancel',up);
+    if(moved){save();render()}else openShift(s)};
+  bar.addEventListener('pointermove',move);bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',up);
+});
+
+/* ---------- SHIFT DIALOG ---------- */
+function openShift(s,pre){
+  if(!state.workers.length){openWorkers();return}
+  const isNew=!s;
+  const v=s?{...s}:{workerId:state.workers[0].id,date:ymd(cur),start:'08:00',end:'16:00',brk:30,note:'',...pre};
+  const wk0=weekStartOf(parseYmd(v.date));const wd=Math.round((parseYmd(v.date)-wk0)/864e5);
+  dlg.innerHTML=`<form id="f"><h2>${isNew?'New shift':'Edit shift'}</h2>
+  <label>Worker<select name="workerId">${state.workers.map(w=>`<option value="${w.id}"${w.id===v.workerId?' selected':''}>${esc(w.name)}</option>`).join('')}</select></label>
+  <label>Date<input type="date" name="date" value="${v.date}" required></label>
+  <div class="g3"><label>Start<input type="time" name="start" value="${v.start}" required></label>
+  <label>End<input type="time" name="end" value="${v.end}" required></label>
+  <label>Break (min)<input type="number" name="brk" min="0" step="5" value="${v.brk||0}"></label></div>
+  <div class="durinfo" id="dur"></div>
+  <label>Note / tour / location<input name="note" value="${esc(v.note||'')}" placeholder="optional"></label>
+  <fieldset><legend>Also copy to these days (same week)</legend>${[...Array(7)].map((_,i)=>`<label class="chk"><input type="checkbox" name="rep" value="${i}"${i===wd?' disabled':''}>${DAYS_S[wdOf(addDays(wk0,i))]}</label>`).join('')}</fieldset>
+  <div class="actions">${isNew?'':'<button type="button" class="danger" id="del">Delete</button>'}<span class="spacer"></span>
+  <button type="button" id="cancel">Cancel</button><button class="primary" type="submit">Save</button></div></form>`;
+  const f=$('f');
+  const upd=()=>{const fd=new FormData(f);const st=fd.get('start'),en=fd.get('end');if(!st||!en)return;
+    const x={start:st,end:en,brk:+fd.get('brk')||0};$('dur').textContent=`Working time: ${fmtHM(durMin(x))} h${toMin(en)<=toMin(st)?' (ends next day)':''}`};
+  f.addEventListener('input',upd);upd();
+  $('cancel').onclick=()=>dlg.close();
+  if(!isNew)$('del').onclick=()=>{if(confirm('Delete this shift?')){state.shifts=state.shifts.filter(x=>x!==s);save();dlg.close();render()}};
+  f.onsubmit=e=>{
+    e.preventDefault();const fd=new FormData(f);
+    const data={workerId:fd.get('workerId'),date:fd.get('date'),start:fd.get('start'),end:fd.get('end'),brk:Math.max(0,+fd.get('brk')||0),note:fd.get('note').trim()};
+    if(data.start===data.end){alert('Start and end time cannot be the same.');return}
+    if(isNew)state.shifts.push({id:uid(),...data});else Object.assign(s,data);
+    const mon=weekStartOf(parseYmd(data.date));
+    fd.getAll('rep').forEach(i=>{const ds=ymd(addDays(mon,+i));if(ds!==data.date)state.shifts.push({id:uid(),...data,date:ds})});
+    save();dlg.close();render();
+  };
+  dlg.showModal();
+}
+
+/* ---------- WORKERS DIALOG ---------- */
+function openWorkers(){
+  const draw=()=>{$('wl').innerHTML=state.workers.length?state.workers.map((w,i)=>`<div class="wrow" data-id="${w.id}">
+    <input type="color" value="${w.color}" data-k="color"><input value="${esc(w.name)}" data-k="name" placeholder="Name"><input value="${esc(w.role||'')}" data-k="role" placeholder="Role (optional)">
+    <button type="button" data-mv="-1" ${i===0?'disabled':''}>▲</button><button type="button" data-mv="1" ${i===state.workers.length-1?'disabled':''}>▼</button><button type="button" class="danger" data-del>✕</button></div>`).join(''):'<p class="muted">No workers yet.</p>'};
+  dlg.innerHTML=`<h2>Workers</h2><div id="wl"></div>
+  <form class="actions" id="wf"><input id="nw" placeholder="New worker name" style="flex:1" autofocus><button class="primary" type="submit">Add</button></form>
+  <div class="actions"><span class="spacer"></span><button type="button" id="done">Done</button></div>`;
+  draw();
+  $('wf').onsubmit=e=>{e.preventDefault();const n=$('nw').value.trim();if(!n)return;
+    state.workers.push({id:uid(),name:n,role:'',color:PALETTE[state.workers.length%PALETTE.length]});save();draw();$('nw').value='';$('nw').focus()};
+  $('wl').oninput=e=>{const row=e.target.closest('.wrow');const w=state.workers.find(x=>x.id===row.dataset.id);w[e.target.dataset.k]=e.target.value;save()};
+  $('wl').onclick=e=>{const row=e.target.closest('.wrow');if(!row)return;const idx=state.workers.findIndex(x=>x.id===row.dataset.id);
+    if(e.target.dataset.mv){const j=idx+ +e.target.dataset.mv;[state.workers[idx],state.workers[j]]=[state.workers[j],state.workers[idx]];save();draw()}
+    if(e.target.hasAttribute('data-del')){const w=state.workers[idx];const c=state.shifts.filter(s=>s.workerId===w.id).length;
+      if(confirm(`Delete ${w.name}${c?` and their ${c} shift(s)`:''}?`)){state.workers.splice(idx,1);state.shifts=state.shifts.filter(s=>s.workerId!==w.id);save();draw()}}};
+  $('done').onclick=()=>dlg.close();
+  dlg.onclose=()=>{dlg.onclose=null;render()};
+  dlg.showModal();
+}
+
+/* ---------- SETTINGS ---------- */
+function openSettings(){
+  const S=state.settings;
+  const opts=(from,to,sel)=>{let o='';for(let h=from;h<=to;h++)o+=`<option value="${h}"${h===sel?' selected':''}>${pad(h%24)}:00${h>=24?' (+1)':''}</option>`;return o};
+  dlg.innerHTML=`<form id="sf"><h2>Settings</h2>
+  <label>Week starts on<select name="weekStart">${DAYS.map((d,i)=>`<option value="${i}"${i===(S.weekStart||0)?' selected':''}>${d}</option>`).join('')}</select></label>
+  <div class="g3"><label>Timeline starts<select name="startHour">${opts(0,22,S.startHour)}</select></label>
+  <label>Timeline ends<select name="endHour">${opts(2,30,S.endHour)}</select></label>
+  <label>Drag snapping<select name="snap">${[5,10,15,30,60].map(m=>`<option value="${m}"${m===S.snap?' selected':''}>${m} min</option>`).join('')}</select></label></div>
+  <label>Bar colours<select name="colorBy"><option value="worker"${S.colorBy==='worker'?' selected':''}>By worker</option><option value="day"${S.colorBy==='day'?' selected':''}>By day (like the template)</option></select></label>
+  <label class="chk"><input type="checkbox" name="onlyScheduled"${S.onlyScheduled?' checked':''}> Show only workers who have a shift that day</label>
+  <div class="actions"><span class="spacer"></span><button type="button" id="sc">Cancel</button><button class="primary">Save</button></div></form>`;
+  $('sc').onclick=()=>dlg.close();
+  $('sf').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);
+    const a=+fd.get('startHour'),b=+fd.get('endHour');if(b<=a){alert('End must be after start.');return}
+    Object.assign(S,{weekStart:+fd.get('weekStart'),startHour:a,endHour:b,snap:+fd.get('snap'),colorBy:fd.get('colorBy'),onlyScheduled:fd.has('onlyScheduled')});save();dlg.close();cur=weekStartOf(cur);render()};
+  dlg.showModal();
+}
+
+/* ---------- TOOLBAR ---------- */
+$('prev').onclick=()=>{cur=addDays(cur,-7);render()};
+$('next').onclick=()=>{cur=addDays(cur,7);render()};
+$('today').onclick=()=>{cur=weekStartOf(new Date());render()};
+$('jump').onchange=e=>{if(e.target.value){cur=weekStartOf(parseYmd(e.target.value));render()}};
+$('addShift').onclick=()=>openShift(null);
+$('workersBtn').onclick=openWorkers;
+$('settingsBtn').onclick=openSettings;
+$('printBtn').onclick=()=>window.print();
+$('copyWeek').onclick=()=>{
+  const prevMon=addDays(cur,-7);const src=state.shifts.filter(s=>{const d=parseYmd(s.date);return d>=prevMon&&d<cur});
+  if(!src.length){alert('The previous week has no shifts.');return}
+  const existing=state.shifts.filter(s=>{const d=parseYmd(s.date);return d>=cur&&d<addDays(cur,7)}).length;
+  if(!confirm(`Copy ${src.length} shift(s) from last week into this week?${existing?`\n(This week already has ${existing} shift(s); they will be kept.)`:''}`))return;
+  src.forEach(s=>state.shifts.push({...s,id:uid(),date:ymd(addDays(parseYmd(s.date),7))}));save();render();
+};
+$('clearWeek').onclick=()=>{
+  const inWeek=s=>{const d=parseYmd(s.date);return d>=cur&&d<addDays(cur,7)};
+  const n=state.shifts.filter(inWeek).length;if(!n){alert('This week has no shifts.');return}
+  if(confirm(`Delete all ${n} shift(s) of this week?`)){state.shifts=state.shifts.filter(s=>!inWeek(s));save();render()}
+};
+function download(name,content,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('exportBtn').onclick=()=>download(`shiftplan-backup-${ymd(new Date())}.json`,JSON.stringify(state,null,1),'application/json');
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();
+  r.onload=()=>{try{const s=JSON.parse(r.result);if(!Array.isArray(s.workers)||!Array.isArray(s.shifts))throw new Error('Not a shift plan backup');
+    if(confirm(`Replace current data with backup (${s.workers.length} workers, ${s.shifts.length} shifts)?`)){s.settings={...DEF_SETTINGS,...(s.settings||{})};state=s;save();render()}}
+    catch(err){alert('Import failed: '+err.message)}e.target.value=''};r.readAsText(file)};
+$('xlsBtn').onclick=()=>{
+  const rows=[['Date','Day','Worker','Role','Start','End','Break (min)','Hours','Note']];
+  const wk=state.shifts.filter(s=>{const d=parseYmd(s.date);return d>=cur&&d<addDays(cur,7)}).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
+  wk.forEach(s=>{const w=state.workers.find(x=>x.id===s.workerId)||{};const d=parseYmd(s.date);
+    rows.push([fmtDate(d)+d.getFullYear(),DAYS[wdOf(d)],w.name||'',w.role||'',s.start,s.end,s.brk||0,Math.round(durMin(s)/60*100)/100,s.note||''])});
+  downloadBlob(`shifts-KW${isoWeek(cur)}-${cur.getFullYear()}.xlsx`,makeXlsx('Shifts',rows,[12,11,20,14,8,8,11,8,24]));
+};
+
+/* ---------- EXCEL IMPORT / EXPORT (no library, works offline) ---------- */
+function downloadBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function crc32(u){let crc=-1;for(let i=0;i<u.length;i++){let c=(crc^u[i])&255;for(let k=0;k<8;k++)c=c&1?(c>>>1)^0xEDB88320:c>>>1;crc=(crc>>>8)^c}return(crc^-1)>>>0}
+function zipStore(files){
+  const enc=new TextEncoder(),parts=[],central=[];let off=0;
+  for(const f of files){
+    const name=enc.encode(f.name),data=enc.encode(f.data),crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);
+    h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);
+    parts.push(h,name,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    central.push(c,name);off+=30+name.length+data.length;
+  }
+  const csize=central.reduce((a,x)=>a+x.byteLength,0);
+  const e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csize,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...central,e],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const colL=j=>{let s='';j++;while(j){const m=(j-1)%26;s=String.fromCharCode(65+m)+s;j=Math.floor((j-1)/26)}return s};
+const xmlEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function makeXlsx(sheetName,rows,widths){
+  const cols=widths?`<cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`:'';
+  const data=rows.map((r,i)=>`<row r="${i+1}">${r.map((v,j)=>{const ref=colL(j)+(i+1),st=i===0?' s="1"':'';
+    return typeof v==='number'?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`}).join('')}</row>`).join('');
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zipStore([
+    {name:'[Content_Types].xml',data:X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+    {name:'_rels/.rels',data:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:'xl/workbook.xml',data:X+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xmlEsc(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',data:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+    {name:'xl/styles.xml',data:X+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2F5FA8"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'},
+    {name:'xl/worksheets/sheet1.xml',data:X+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${cols}<sheetData>${data}</sheetData></worksheet>`}
+  ]);
+}
+
+/* read .xlsx: minimal unzip using the browser's built-in DecompressionStream */
+async function readXlsx(buf){
+  const dv=new DataView(buf);let eocd=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-70000);i--)if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}
+  if(eocd<0)throw new Error('This is not a valid .xlsx file. (Old .xls files: open in Excel and "Save as" .xlsx)');
+  const n=dv.getUint16(eocd+10,true);let p=dv.getUint32(eocd+16,true);const files={};const td=new TextDecoder();
+  for(let k=0;k<n;k++){const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    files[td.decode(new Uint8Array(buf,p+46,nl))]={method,csize,off};p+=46+nl+el+cl}
+  const get=async name=>{const f=files[name];if(!f)return null;const lnl=dv.getUint16(f.off+26,true),lel=dv.getUint16(f.off+28,true);
+    const data=new Uint8Array(buf,f.off+30+lnl+lel,f.csize);if(f.method===0)return td.decode(data);
+    const out=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();return td.decode(out)};
+  const xml=s=>new DOMParser().parseFromString(s,'application/xml');
+  const T=(node,tag)=>[...node.getElementsByTagNameNS('*',tag)];
+  // list sheets
+  const wb=xml(await get('xl/workbook.xml'));const rels=xml(await get('xl/_rels/workbook.xml.rels')||'<x/>');
+  const relMap={};T(rels,'Relationship').forEach(r=>relMap[r.getAttribute('Id')]=r.getAttribute('Target'));
+  const sheets=T(wb,'sheet').map(s=>{let t=relMap[s.getAttribute('r:id')||s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')]||'';
+    t=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,'');return{name:s.getAttribute('name'),path:t}});
+  const ssx=await get('xl/sharedStrings.xml');const shared=ssx?T(xml(ssx),'si').map(si=>T(si,'t').map(t=>t.textContent).join('')):[];
+  const result=[];
+  for(const sh of sheets){
+    const sx=await get(sh.path);if(!sx)continue;const rows=[];
+    T(xml(sx),'row').forEach(r=>{const ri=+r.getAttribute('r')-1;const row=[];
+      T(r,'c').forEach((c,ci)=>{const ref=c.getAttribute('r');let col=ci;if(ref){col=0;for(const ch of ref.replace(/\d+/g,''))col=col*26+ch.charCodeAt(0)-64;col--}
+        const t=c.getAttribute('t');const v=T(c,'v')[0]?.textContent;let val;
+        if(t==='s')val=shared[+v]??'';else if(t==='inlineStr')val=T(c,'t').map(x=>x.textContent).join('');
+        else if(t==='str'||t==='e')val=v??'';else if(t==='b')val=v==='1'?'TRUE':'FALSE';else val=v===undefined?'':Number(v);
+        row[col]=val});
+      rows[ri>=0?ri:rows.length]=row});
+    result.push({name:sh.name,rows:[...rows].map(r=>r||[])});
+  }
+  return result;
+}
+function readCsv(text){
+  text=text.replace(/^﻿/,'');const first=text.split(/\r?\n/)[0];
+  const sep=[';',',','\t'].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
+    else if(ch==='"')q=true;else if(ch===sep){row.push(cell);cell=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}else cell+=ch}
+  if(cell||row.length){row.push(cell);rows.push(row)}
+  return[{name:'CSV',rows}];
+}
+
+/* value parsing */
+const norm=v=>String(v??'').trim().toLowerCase().replace(/\s+/g,' ');
+const DAYNAMES=[['mon','mo','montag','monday','lun'],['tue','di','dienstag','tuesday','tues'],['wed','mi','mittwoch','wednesday'],['thu','do','donnerstag','thursday','thur','thurs'],['fri','fr','freitag','friday'],['sat','sa','samstag','saturday','sonnabend'],['sun','so','sonntag','sunday']];
+function dayIndex(v){const s=norm(v).replace(/[.,]/g,' ').split(' ')[0];if(!s)return-1;return DAYNAMES.findIndex(a=>a.includes(s))}
+function parseDateVal(v){
+  if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(1899,11,30);d.setDate(d.getDate()+Math.floor(v));return ymd(d)}
+  const s=String(v??'').trim();let m;
+  if(m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))return ymd(new Date(+m[1],m[2]-1,+m[3]));
+  if(m=s.match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})?/)){let y=m[3]?+m[3]:cur.getFullYear();if(y<100)y+=2000;return ymd(new Date(y,m[2]-1,+m[1]))}
+  if(m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/)){let y=+m[3];if(y<100)y+=2000;let a=+m[1],b=+m[2];const[dd,mm]=a>12?[a,b]:[b,a];return ymd(new Date(y,mm-1,dd))}
+  return null;
+}
+function parseTimeVal(v){
+  if(typeof v==='number'){if(v>=0&&v<1)return Math.round(v*1440)%1440;if(v>=1&&v<=24&&Number.isInteger(v))return v*60%1440;if(v>1)return Math.round((v%1)*1440)%1440;return null}
+  const m=String(v??'').trim().match(/^(\d{1,2})(?:[:.h](\d{2}))?/);if(!m)return null;const h=+m[1],mi=+(m[2]||0);if(h>24||mi>59)return null;return(h*60+mi)%1440;
+}
+const RANGE_RE=/(\d{1,2})(?:[:.h](\d{2}))?\s*(?:-|–|—|bis|to)\s*(\d{1,2})(?:[:.h](\d{2}))?(?:\s*\(\s*(\d+)\s*\))?/gi;
+function parseRanges(v){const out=[];if(v===''||v==null)return out;RANGE_RE.lastIndex=0;let m;const s=String(v);
+  while(m=RANGE_RE.exec(s)){const a=+m[1]*60+ +(m[2]||0),b=+m[3]*60+ +(m[4]||0);if(m[1]>24||m[3]>24)continue;out.push({start:toTime(a),end:toTime(b),brk:+(m[5]||0)})}return out}
+
+const ALIASES={
+  date:['date','datum'],
+  day:['day','tag','wochentag','weekday'],
+  worker:['worker','name','mitarbeiter','employee','fahrer','driver','staff','person','arbeiter'],
+  role:['role','rolle','position','funktion'],
+  start:['start','begin','beginn','von','from','anfang','start time','startzeit','schichtbeginn'],
+  end:['end','ende','bis','to','until','end time','endzeit','schichtende'],
+  brk:['break','pause','break (min)','pause (min)','pausen'],
+  note:['station','note','notiz','bemerkung','tour','location','ort','kommentar','comment','info']
+};
+function findCol(headers,key){
+  const h=Array.from(headers,norm);
+  let i=h.findIndex(x=>ALIASES[key].includes(x));if(i>=0)return i;
+  return h.findIndex(x=>ALIASES[key].some(a=>a.length>3&&x.startsWith(a)));
+}
+
+/* turns sheet rows into shift drafts: {name, role, date, start, end, brk, note} */
+function interpretSheet(rows,startDate){
+  const errors=[],drafts=[];
+  // Explicit dated weekly station grid, including merged day headings.
+  const title=rows.slice(0,15).flat().join(' ');
+  const year=Number(title.match(/\b\d{1,2}\.\d{1,2}\.(20\d{2})\b/)?.[1]||cur.getFullYear());
+  for(let r=0;r<Math.min(rows.length-1,15);r++){
+    const hd=rows[r]||[], sub=rows[r+1]||[], wc=findCol(hd,'worker'), cols=[];
+    if(wc<0)continue;
+    hd.forEach((v,j)=>{const m=String(v??'').match(/(\d{1,2})\.(\d{1,2})\.(?:(20\d{2}))?/); const di=dayIndex(v);
+      if(m&&di>=0&&norm(sub[j])==='station'&&norm(sub[j+1])==='start'&&norm(sub[j+2])==='end')cols.push({j,date:ymd(new Date(+(m[3]||year),+m[2]-1,+m[1]))});});
+    if(cols.length<2)continue;
+    const covered=[];
+    for(let i=r+2;i<rows.length;i++){
+      const row=rows[i]||[],name=String(row[wc]??'').trim();
+      if(!name||/^(staff hours|total|legend:|note:|your data)/i.test(name))continue;
+      for(const {j,date} of cols){const a=row[j+1],b=row[j+2];
+        if(/^(off|frei|—|–|-)$/i.test(String(a??'').trim())||(a==null||a==='')&&(b==null||b==='')){covered.push({name,date});continue;}
+        const st=parseTimeVal(a),en=parseTimeVal(b);
+        if(st==null||en==null||st===en){errors.push(`Row ${i+1}: ${name}, ${date}: invalid shift`);continue;}
+        covered.push({name,date});
+        drafts.push({name,role:'',date,start:toTime(st),end:toTime(en),brk:0,note:String(row[j]??'').trim()});
+      }
+    }
+    return {mode:'Dated weekly staff plan with stations',drafts,errors,covered,periodStart:cols[0].date};
+  }
+
+  // A) list layout: one row per shift
+  for(let r=0;r<Math.min(rows.length,15);r++){
+    const hd=rows[r]||[];const c={};for(const k in ALIASES)c[k]=findCol(hd,k);
+    if(c.worker>=0&&c.start>=0&&c.end>=0&&(c.date>=0||c.day>=0)){
+      for(let i=r+1;i<rows.length;i++){const row=rows[i]||[];const name=String(row[c.worker]??'').trim();
+        if(!name&&row.every(x=>x===''||x==null))continue;
+        if(!name){errors.push(`Row ${i+1}: no worker name`);continue}
+        let date=c.date>=0?parseDateVal(row[c.date]):null;
+        if(!date&&c.day>=0){const di=dayIndex(row[c.day]);if(di>=0)date=ymd(addDays(cur,di))}
+        if(!date){errors.push(`Row ${i+1}: date not recognised ("${row[c.date]??''}")`);continue}
+        let st=parseTimeVal(row[c.start]),en=parseTimeVal(row[c.end]);
+        if(/^(off|frei|—|–|-)$/i.test(String(row[c.start]).trim()))continue;
+        if(st==null||en==null){const rg=parseRanges(row[c.start]);if(rg.length){st=toMin(rg[0].start);en=toMin(rg[0].end)}}
+        if(st==null||en==null){errors.push(`Row ${i+1}: start/end time not recognised`);continue}
+        if(st===en){errors.push(`Row ${i+1}: start equals end`);continue}
+        const brk=c.brk>=0?Math.max(0,parseInt(row[c.brk])||0):0;
+        drafts.push({name,role:c.role>=0?String(row[c.role]??'').trim():'',date,start:toTime(st),end:toTime(en),brk,note:c.note>=0?String(row[c.note]??'').trim():''});
+      }
+      return{mode:'List (one row per shift)',drafts,errors};
+    }
+  }
+  // B) grid layout: first column worker, columns = days.
+  //    B1: cells "08:00-16:00"   B2: each day has Start / End (/ Hrs) sub-columns in the next header row
+  const OFF_RE=/^(frei|off|x|-|–|urlaub|krank|free|rest|day off|عطلة|اجازة|إجازة)$/i;
+  for(let r=0;r<Math.min(rows.length,15);r++){
+    const hd=rows[r]||[];const dayCols=[];
+    hd.forEach((v,j)=>{let d=null;
+      if(typeof v==='number'||/\d{1,2}[./-]\d{1,2}/.test(String(v)))d=parseDateVal(v);
+      const di=dayIndex(v);
+      if(d||di>=0)dayCols.push({j,date:d,di})});
+    if(dayCols.length<2)continue;
+    let undated=null;
+    const anchor=dayCols.find(c=>c.date);
+    if(anchor){const base=mondayOf(parseYmd(anchor.date));dayCols.forEach(c=>{if(!c.date)c.date=ymd(addDays(base,c.di))})}
+    else{
+      // no dates in header: days run consecutively from the first day column (e.g. Friday → Thursday)
+      const di0=dayCols[0].di;let first=startDate&&(parseYmd(startDate).getDay()+6)%7===di0?startDate:ymd(addDays(cur,di0));
+      undated={di0,first};
+      dayCols.forEach(c=>{c.date=ymd(addDays(parseYmd(first),(c.di-di0+7)%7))});
+    }
+    const nameCol=Math.max(0,hd.findIndex((v,j)=>v!==''&&v!=null&&!dayCols.some(c=>c.j===j)));
+    // B2: Start/End sub-header?
+    const sub=Array.from(rows[r+1]||[],norm);
+    const isStart=x=>ALIASES.start.includes(x),isEnd=x=>ALIASES.end.includes(x);
+    const paired=sub.filter(isStart).length>=2&&sub.filter(isEnd).length>=2;
+    if(paired){
+      dayCols.forEach((c,k)=>{const lim=k+1<dayCols.length?dayCols[k+1].j:sub.length;
+        for(let j=c.j;j<lim;j++){if(c.sc==null&&isStart(sub[j]))c.sc=j;else if(c.ec==null&&isEnd(sub[j]))c.ec=j}});
+    }
+    let skipped=0;
+    for(let i=r+(paired?2:1);i<rows.length;i++){const row=rows[i]||[];const name=String(row[nameCol]??'').trim();if(!name)continue;
+      let got=0;const rowDrafts=[],rowErr=[];
+      for(const dc of dayCols){
+        if(paired){if(dc.sc==null||dc.ec==null)continue;
+          const a=row[dc.sc],b=row[dc.ec];
+          if((a===''||a==null)&&(b===''||b==null))continue;
+          if(OFF_RE.test(String(a??'').trim())){got++;continue}
+          const st=parseTimeVal(a),en=parseTimeVal(b);
+          if(st==null||en==null||st===en){rowErr.push(`Row ${i+1} (${name}, ${dc.date}): start "${a??''}" / end "${b??''}" not recognised`);continue}
+          rowDrafts.push({name,role:'',date:dc.date,start:toTime(st),end:toTime(en),brk:0,note:''});
+        }else{
+          const cell=row[dc.j];if(cell===''||cell==null)continue;
+          const rg=parseRanges(cell);
+          if(!rg.length){if(OFF_RE.test(String(cell).trim()))got++;else rowErr.push(`Row ${i+1} (${name}, ${dc.date}): "${cell}" is not a time range`);continue}
+          rg.forEach(x=>rowDrafts.push({name,role:'',date:dc.date,...x,note:''}));
+        }
+      }
+      if(!rowDrafts.length&&!got&&!rowErr.length){skipped++;continue} // total / legend rows
+      drafts.push(...rowDrafts);errors.push(...rowErr);
+    }
+    return{mode:paired?'Weekly grid with Start / End columns per day':'Weekly grid (workers × days)',drafts,errors,undated};
+  }
+  return{mode:null,drafts,errors:['No usable header found. Use columns like Date, Worker, Start, End — or a grid with days as column headers.']};
+}
+
+async function handleImportFile(file){
+  let sheets;
+  try{
+    sheets=/\.(csv|txt)$/i.test(file.name)?readCsv(await file.text()):await readXlsx(await file.arrayBuffer());
+  }catch(err){alert('Could not read file: '+err.message);return}
+  let results;
+  try{results=sheets.map(s=>({sheet:s.name,rows:s.rows,...interpretSheet(s.rows)}))}catch(err){alert('Could not understand this file: '+err.message);return}
+  let idx=Math.max(0,results.findIndex(r=>r.drafts.length));
+  showImportPreview(file.name,results,idx);
+}
+function showImportPreview(fname,results,idx){
+  const R=results[idx];const drafts=R.drafts;
+  const known=new Map(state.workers.map(w=>[norm(w.name),w]));
+  const newNames=[...new Set(drafts.map(d=>d.name).filter(n=>!known.has(norm(n))))];
+  const dates=drafts.map(d=>d.date).sort();
+  const nWorkers=new Set(drafts.map(d=>norm(d.name))).size;
+  dlg.innerHTML=`<h2>Import from Excel</h2>
+  <p class="muted" style="margin-top:-6px">${esc(fname)}</p>
+  ${results.length>1?`<label>Sheet<select id="shSel">${results.map((r,i)=>`<option value="${i}"${i===idx?' selected':''}>${esc(r.sheet)} (${r.drafts.length} shifts)</option>`).join('')}</select></label>`:''}
+  ${R.mode?`<p>Layout detected: <b>${R.mode}</b></p>`:''}
+  ${R.undated?`<label>The file has no dates. First day of this plan (${DAYS[R.undated.di0]}):<input type="date" id="impStart" value="${R.undated.first}"></label>`:''}
+  <p style="font-size:15px"><b>${drafts.length}</b> shifts for <b>${nWorkers}</b> workers${dates.length?` · ${fmtDate(parseYmd(dates[0]))}${parseYmd(dates[0]).getFullYear()} – ${fmtDate(parseYmd(dates.at(-1)))}${parseYmd(dates.at(-1)).getFullYear()}`:''}</p>
+  ${newNames.length?`<p>New workers will be created (${newNames.length}): <span class="muted">${newNames.map(esc).join(', ')}</span></p>`:''}
+  ${R.errors.length?`<details style="margin:8px 0"><summary style="color:var(--danger);cursor:pointer">${R.errors.length} row(s) skipped</summary><div style="max-height:150px;overflow:auto;font-size:12px" class="muted">${R.errors.slice(0,100).map(esc).join('<br>')}</div></details>`:''}
+  ${drafts.length&&R.periodStart?`<p>Full plan starts ${R.periodStart}. Week display will follow this date.</p>`:''}
+   ${drafts.length&&R.undated&&R.undated.di0!==(state.settings.weekStart||0)?`<label class="chk" style="margin-bottom:6px"><input type="checkbox" id="impWeek" checked> Show weeks ${DAYS[R.undated.di0]} → ${DAYS[(R.undated.di0+6)%7]} (like this file)</label>`:''}
+  ${drafts.length?`<label class="chk"><input type="checkbox" id="impReplace" checked> Replace existing shifts of these workers on these dates (avoids duplicates)</label>`:''}
+  <div class="actions"><span class="spacer"></span><button type="button" id="impCancel">Cancel</button>${drafts.length?'<button class="primary" id="impOk">Import</button>':''}</div>`;
+  if($('shSel'))$('shSel').onchange=e=>showImportPreview(fname,results,+e.target.value);
+  if($('impStart'))$('impStart').onchange=e=>{const v=e.target.value;if(!v)return;
+    if((parseYmd(v).getDay()+6)%7!==R.undated.di0){alert(`Please pick a ${DAYS[R.undated.di0]} – the plan starts on ${DAYS[R.undated.di0]}.`);e.target.value=R.undated.first;return}
+    results[idx]={sheet:R.sheet,rows:R.rows,...interpretSheet(R.rows,v)};showImportPreview(fname,results,idx)};
+  $('impCancel').onclick=()=>dlg.close();
+  if(drafts.length)$('impOk').onclick=()=>{
+    const replace=$('impReplace').checked;
+    drafts.forEach(d=>{let w=known.get(norm(d.name));
+      if(!w){w={id:uid(),name:d.name,role:d.role||'',color:PALETTE[state.workers.length%PALETTE.length]};state.workers.push(w);known.set(norm(d.name),w)}
+      else if(d.role&&!w.role)w.role=d.role;d.workerId=w.id});
+    if(replace){const keys=new Set(drafts.map(d=>d.workerId+'|'+d.date)); (R.covered||[]).forEach(d=>{const w=known.get(norm(d.name));if(w)keys.add(w.id+'|'+d.date)});state.shifts=state.shifts.filter(s=>!keys.has(s.workerId+'|'+s.date))}
+    drafts.forEach(d=>state.shifts.push({id:uid(),workerId:d.workerId,date:d.date,start:d.start,end:d.end,brk:d.brk||0,note:d.note||''}));
+    if($('impWeek')?.checked)state.settings.weekStart=R.undated.di0;
+    if(R.periodStart){state.settings.weekStart=wdOf(parseYmd(R.periodStart));state.settings.onlyScheduled=true;}
+    // widen the timeline so every imported shift is fully visible (also past midnight)
+    let lo=Infinity,hi=0;drafts.forEach(d=>{const[a,b]=span(d);lo=Math.min(lo,a);hi=Math.max(hi,b)});
+    state.settings.startHour=Math.min(state.settings.startHour,Math.floor(lo/60));
+    state.settings.endHour=Math.min(30,Math.max(state.settings.endHour,Math.ceil(hi/60)));
+    save();dlg.close();cur=weekStartOf(parseYmd(R.periodStart||dates[0]));render();
+  };
+  if(!dlg.open)dlg.showModal();
+}
+function openImport(){
+  dlg.innerHTML=`<h2>Import shifts from Excel</h2>
+  <p>Upload an <b>.xlsx</b> or <b>.csv</b> file. Your Weekly Staff Plan format (Station / Start / End / Hrs) and the following layouts are recognised automatically:</p>
+  <p><b>1. List</b> – one row per shift, with columns like:<br><code>Date | Worker | Start | End | Break (min) | Note</code><br><span class="muted">German headers work too (Datum, Mitarbeiter, Von, Bis, Pause, Bemerkung). Instead of Date you can use a Day column (Mon, Di…), which puts the shift in the week you are viewing.</span></p>
+  <p><b>2. Weekly grid</b> – workers in the first column, days as column headers (dates or Mon–Sun), cells like <code>08:00-16:00</code>, <code>8-16</code> or <code>7:00-15:30 (30)</code> for a 30‑min break. Empty / "frei" / "off" cells are skipped.</p>
+  <p><b>3. Weekly grid with Start / End columns</b> – each day header (e.g. Friday … Thursday) has <code>Start | End | Hrs</code> under it, one row per employee, <code>OFF</code> for days off. If there are no dates, you choose the first day of the plan before importing.</p>
+  <p class="muted">Workers not in the app yet are created automatically. Files exported with "Export Excel" can be re-imported.</p>
+  <div class="actions"><button type="button" id="tplList">⬇ List template</button><button type="button" id="tplGrid">⬇ Grid template</button><span class="spacer"></span>
+  <button type="button" id="impClose">Cancel</button><button class="primary" id="impPick">Choose file…</button></div>`;
+  $('impClose').onclick=()=>dlg.close();
+  $('impPick').onclick=()=>$('xlsFile').click();
+  const names=state.workers.length?state.workers.map(w=>w.name):['Name 1','Name 2','Name 3'];
+  $('tplList').onclick=()=>{const rows=[['Date','Worker','Start','End','Break (min)','Note']];
+    for(let d=0;d<5;d++)names.slice(0,5).forEach((n,i)=>{const s=6+((i+d)%5)*2;rows.push([fmtDate(addDays(cur,d))+addDays(cur,d).getFullYear(),n,pad(s)+':00',pad(s+8)+':00',30,''])});
+    downloadBlob('shift-import-template-list.xlsx',makeXlsx('Shifts',rows,[12,20,8,8,11,24]))};
+  $('tplGrid').onclick=()=>{const rows=[['Worker',...[...Array(7)].map((_,i)=>DAYS_S[wdOf(addDays(cur,i))]+' '+fmtDate(addDays(cur,i))+addDays(cur,i).getFullYear())]];
+    names.forEach((n,i)=>rows.push([n,...[...Array(7)].map((_,d)=>d<5?`${pad(6+((i+d)%5)*2)}:00-${pad(14+((i+d)%5)*2)}:00`:'frei')]));
+    downloadBlob('shift-import-template-grid.xlsx',makeXlsx('Week',rows,[20,15,15,15,15,15,15,15]))};
+  dlg.showModal();
+}
+$('importXlsBtn').onclick=openImport;
+$('xlsFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)handleImportFile(f)};
+
+/* ---------- SAMPLE ---------- */
+function loadSample(){
+  const names=['Name 1','Name 2','Name 3','Name 4','Name 5'];
+  state.workers=names.map((n,i)=>({id:uid(),name:n,role:'',color:PALETTE[i]}));
+  const pattern=[['06:00','10:00'],['07:00','12:00'],['10:00','14:00'],['13:00','17:00'],['15:00','19:00']];
+  state.shifts=[];
+  for(let d=0;d<5;d++)state.workers.forEach((w,i)=>{const p=pattern[(i+d)%5];state.shifts.push({id:uid(),workerId:w.id,date:ymd(addDays(cur,d)),start:p[0],end:p[1],brk:0,note:''})});
+  for(let d=5;d<7;d++)[0,1,2].forEach(i=>{const p=pattern[i+1];state.shifts.push({id:uid(),workerId:state.workers[(i+d)%5].id,date:ymd(addDays(cur,d)),start:p[0],end:p[1],brk:0,note:''})});
+  save();render();
+}
+window.addEventListener('storage',()=>{state=load();render()});
+render();
+</script>
+</body>
+</html>
